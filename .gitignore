@@ -8,3 +8,4 @@ audio_samples/
 build/
 dist/
 *.spec
+!whisper.spec

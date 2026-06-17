@@ -28,8 +28,34 @@ powershell.exe -ExecutionPolicy Bypass -File create_shortcut.ps1
 ```
 The shortcut will be created in the `build/` folder as `whisper.lnk`.
 
+## Building a standalone executable
+The build is driven by `whisper.spec` and works on any platform:
+```bash
+python build.py
+```
+The result is a self-contained folder at `dist/whisper/` (`whisper.exe` on Windows).
+On Windows you can use the convenience wrapper instead:
+```powershell
+powershell.exe -ExecutionPolicy Bypass -File build_executable.ps1
+```
+PyInstaller must be installed in the active environment (`pip install pyinstaller`).
+
 ## Configuration
-You can edit `dictate.py` to change:
-- `MODEL_SIZE`: "tiny", "base", "small", "medium", "large-v3" (default is "large-v3")
-- `HOTKEY`: Change the activation keys.
-- `DEVICE`: "cuda" or "cpu"
+Settings live in a `config.json` file created automatically on first run. You do
+**not** need to edit the source code. The file is located at:
+
+- **Windows:** `%LOCALAPPDATA%\whisper-dictation\config.json`
+- **macOS:** `~/Library/Application Support/whisper-dictation/config.json`
+- **Linux:** `~/.config/whisper-dictation/config.json`
+
+Options:
+- `model_size`: `"tiny"`, `"base"`, `"small"`, `"medium"`, `"large-v3"` (default `"large-v3"`)
+- `device`: `"auto"` (detect GPU, fall back to CPU), `"cuda"`, or `"cpu"`
+- `compute_type`: `"auto"`, `"float16"`, `"int8"`, `"int8_float16"`, `"float32"`
+- `hotkey`: activation keys, e.g. `"ctrl+alt"`
+- `beam_size`: decoding beam width (default `5`)
+- `language`: `null` to auto-detect, or a code like `"en"`
+
+## Logs
+If something goes wrong, a rotating log is written next to the config file
+(`whisper.log` in the same `whisper-dictation` folder). Attach it when reporting issues.
