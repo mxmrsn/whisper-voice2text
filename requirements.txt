@@ -4,3 +4,10 @@ numpy
 keyboard
 pyautogui
 ctranslate2==4.4.0
+
+# GPU acceleration (NVIDIA). ctranslate2 4.4.0 links against cuDNN 8, so the
+# cuDNN version is pinned exactly. These wheels publish for Windows/Linux x86_64
+# only; marked Windows-only here since that is the supported ship target. On
+# CPU-only machines the app detects no CUDA and falls back automatically.
+nvidia-cublas-cu12; platform_system == "Windows"
+nvidia-cudnn-cu12==8.9.7.29; platform_system == "Windows"

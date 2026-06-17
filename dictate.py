@@ -106,7 +106,9 @@ def load_config():
     config = dict(DEFAULT_CONFIG)
     if os.path.exists(CONFIG_PATH):
         try:
-            with open(CONFIG_PATH, "r", encoding="utf-8") as f:
+            # utf-8-sig tolerates a BOM, which Windows editors (e.g. Notepad)
+            # add by default; plain utf-8 would reject it and reset the config.
+            with open(CONFIG_PATH, "r", encoding="utf-8-sig") as f:
                 user_config = json.load(f)
             config.update({k: v for k, v in user_config.items() if k in DEFAULT_CONFIG})
             log.info("Loaded config from %s", CONFIG_PATH)
