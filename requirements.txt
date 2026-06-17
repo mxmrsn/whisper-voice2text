@@ -3,6 +3,7 @@ sounddevice
 numpy
 keyboard
 pyautogui
+rapidfuzz
 ctranslate2==4.4.0
 
 # GPU acceleration (NVIDIA). ctranslate2 4.4.0 links against cuDNN 8, so the

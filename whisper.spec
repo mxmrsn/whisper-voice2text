@@ -30,6 +30,8 @@ datas = [("icon.png", "."), ("icon.ico", ".")]
 datas += collect_data_files("faster_whisper")
 
 hiddenimports = collect_submodules("ctranslate2")
+# rapidfuzz is imported lazily inside a function, so collect it explicitly.
+hiddenimports += collect_submodules("rapidfuzz")
 
 a = Analysis(
     ["dictate.py"],

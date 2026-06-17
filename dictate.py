@@ -14,6 +14,8 @@ from faster_whisper import WhisperModel
 import tkinter as tk
 from tkinter import ttk
 
+from vocabulary import VocabularyManager
+
 APP_NAME = "whisper-dictation"
 
 
@@ -254,6 +256,10 @@ class WhisperApp:
         self.device, self.compute_type = resolve_device(CONFIG)
         self.hotkey = CONFIG["hotkey"]
 
+        # Vocabulary / command layer and current input mode
+        self.vocab = VocabularyManager(APP_DATA_DIR, log)
+        self.mode = "dictation"  # "dictation" | "command"
+
         self._build_ui()
 
         # Background workers
@@ -317,6 +323,21 @@ class WhisperApp:
             font=FONT_UI, fg=MUTED_COLOR, bg=BG_COLOR,
         )
         self.info_label.pack(pady=10)
+
+        # Mode toggle: Dictation <-> Command
+        self.mode_frame = tk.Frame(self.header_frame, bg=BG_COLOR)
+        self.mode_frame.pack(pady=(0, 5))
+        self.mode_buttons = {}
+        for mode, text in (("dictation", "Dictation"), ("command", "Command")):
+            btn = tk.Button(
+                self.mode_frame, text=text, font=FONT_UI, bd=0, padx=14, pady=4,
+                cursor="hand2", activebackground=ACCENT_COLOR,
+                activeforeground=BG_COLOR,
+                command=lambda m=mode: self.set_mode(m),
+            )
+            btn.pack(side="left", padx=3)
+            self.mode_buttons[mode] = btn
+        self._refresh_mode_buttons()
 
         # History section
         tk.Label(
@@ -449,22 +470,33 @@ class WhisperApp:
                 self._set_status("Transcription failed", RECORD_COLOR)
                 return
 
-        if text:
-            log.info("Transcribed %d chars", len(text))
-            try:
-                pyautogui.write(text + " ")
-            except Exception as e:
-                log.warning("Could not type text (will rely on clipboard): %s", e)
-            self.root.after(0, lambda: self.add_history_item(text))
-            self.root.after(0, lambda: self.copy_to_clipboard(text))
-        else:
+        if not text:
             log.info("No speech detected")
+            return
+
+        if self.mode == "command":
+            command = self.vocab.match_command(text)
+            if command is None:
+                self._set_status("No command matched", RECORD_COLOR)
+                return
+            output = command
+        else:
+            output = self.vocab.apply_corrections(text)
+
+        log.info("Output (%s mode): %r", self.mode, output)
+        try:
+            pyautogui.write(output + " ")
+        except Exception as e:
+            log.warning("Could not type text (will rely on clipboard): %s", e)
+        self.root.after(0, lambda: self.add_history_item(output))
+        self.root.after(0, lambda: self.copy_to_clipboard(output))
 
     def _transcribe(self, audio_data):
         segments, _info = self.model.transcribe(
             audio_data,
             beam_size=CONFIG["beam_size"],
             language=CONFIG["language"],
+            hotwords=self.vocab.hotwords(self.mode),
         )
         return "".join(segment.text for segment in segments).strip()
 
@@ -534,6 +566,23 @@ class WhisperApp:
         self.status_label.config(text="Copied!", fg=SUCCESS_COLOR)
         self.root.after(1500, lambda: self.status_label.config(text=old_status, fg=old_fg))
 
+    # -- Mode toggle -------------------------------------------------------- #
+    def set_mode(self, mode):
+        if mode == self.mode:
+            return
+        self.mode = mode
+        log.info("Switched to %s mode", mode)
+        self._refresh_mode_buttons()
+        self._set_status(f"{mode.capitalize()} mode", ACCENT_COLOR)
+
+    def _refresh_mode_buttons(self):
+        for mode, btn in self.mode_buttons.items():
+            active = mode == self.mode
+            btn.config(
+                bg=ACCENT_COLOR if active else SURFACE_COLOR,
+                fg=BG_COLOR if active else TEXT_COLOR,
+            )
+
     # -- UI state helpers --------------------------------------------------- #
     def _set_status(self, text, color):
         self.root.after(0, lambda: self.status_label.config(text=text, fg=color))
@@ -553,7 +602,8 @@ class WhisperApp:
     def _animate_bg(self, color):
         for widget in (
             self.root, self.header_frame, self.label, self.status_label,
-            self.info_label, self.history_container, self.canvas, self.history_frame,
+            self.info_label, self.mode_frame, self.history_container,
+            self.canvas, self.history_frame,
         ):
             widget.config(bg=color)
 

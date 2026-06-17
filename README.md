@@ -56,6 +56,23 @@ Options:
 - `beam_size`: decoding beam width (default `5`)
 - `language`: `null` to auto-detect, or a code like `"en"`
 
+## Custom vocabulary & command mode (experimental)
+Whisper cannot be restricted to a fixed word list at decode time, so two
+data-driven post-processing layers handle this instead. Both read JSON files
+created automatically in the same `whisper-dictation` folder as `config.json`.
+
+**Custom terms** (`vocab.json`) — for domain words and product names Whisper
+doesn't know (e.g. `Joule X`, `mJoule`, `TRL`, `Profrac`). The terms are used to
+soft-bias the model, and a `corrections` map rewrites known mishearings to the
+canonical spelling (e.g. `"jewel ex"` → `"Joule X"`). Add your own under
+`terms` and `corrections`.
+
+**Command mode** (`commands.json`) — use the **Dictation / Command** toggle in
+the window to switch modes. In Command mode an utterance is fuzzy-matched
+against the allowed `commands` list; if it clears `threshold` (0–100) the
+canonical command text is typed, otherwise nothing is typed. This effectively
+limits recognition to your command set.
+
 ## Logs
 If something goes wrong, a rotating log is written next to the config file
 (`whisper.log` in the same `whisper-dictation` folder). Attach it when reporting issues.
